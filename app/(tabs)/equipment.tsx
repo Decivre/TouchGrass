@@ -2,8 +2,17 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { EQUIPMENT } from '@/src/game/constants';
 import { equipmentCost, formatGress } from '@/src/game/engine';
+import type { ExerciseTag } from '@/src/game/types';
 import { useGame } from '@/src/state/GameProvider';
 import { usePalette } from '@/src/ui/theme';
+
+const TAG_LABELS: Record<ExerciseTag, string> = {
+  steps: 'steps',
+  cycling: 'cycling',
+  swimming: 'swimming',
+  strength: 'strength training',
+  mindBody: 'yoga, Pilates, and stretching',
+};
 
 export default function EquipmentScreen() {
   const palette = usePalette();
@@ -28,7 +37,7 @@ export default function EquipmentScreen() {
             </View>
             <Text style={[styles.body, { color: palette.muted }]}>{item.description}</Text>
             <Text style={[styles.effect, { color: palette.tint }]}>
-              +{Math.round(item.bonus * 100)}% for {item.tags.join(', ')}
+              +{Math.round(item.bonus * 100)}% for {item.tags.map((tag) => TAG_LABELS[tag]).join(', ')}
             </Text>
             <Pressable
               disabled={!affordable}

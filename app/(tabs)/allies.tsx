@@ -25,7 +25,8 @@ export default function AlliesScreen() {
       <Text style={[styles.rate, { color: palette.muted }]}>Ally rate {formatRate(rate)}</Text>
       <Text style={[styles.help, { color: palette.muted }]}>
         Each ally adds legs × highest upgrade level × threshold multipliers ’Gress per step. Workouts that equal 100
-        steps are treated as 100 steps. Legs, levels, costs, and thresholds below are placeholders.
+        steps are treated as 100 steps. Legs, levels, costs, and thresholds are temporary stand-ins until those values
+        are specified.
       </Text>
 
       {ALLIES.map((ally) => {
@@ -44,17 +45,18 @@ export default function AlliesScreen() {
               </Text>
             </View>
             <Text style={[styles.body, { color: palette.muted }]}>{ally.description}</Text>
-            <Text style={[styles.body, { color: palette.muted }]}>PLACEHOLDER legs: {ally.legs}</Text>
+            <Text style={[styles.body, { color: palette.muted }]}>Placeholder legs: {ally.legs}</Text>
             <Text style={[styles.effect, { color: palette.tint }]}>
-              {contribution.toFixed(2)} ’Gress/step
-              {level > 0 ? ` · threshold ×${allyThresholdMultiplier(ally.id, level).toFixed(2)}` : ''}
+              {level === 0
+                ? 'Adds nothing until the first upgrade'
+                : `${contribution.toFixed(2)} ’Gress/step · threshold ×${allyThresholdMultiplier(ally.id, level).toFixed(2)}`}
             </Text>
             <Pressable
               disabled={!affordable}
               onPress={() => void purchaseAlly(ally.id)}
               style={[styles.buy, { backgroundColor: affordable ? palette.tint : palette.border }]}>
               <Text style={[styles.buyText, { color: affordable ? '#fff' : palette.muted }]}>
-                {atMax ? 'Placeholder max level' : `Upgrade for ${formatGress(cost)}`}
+                {atMax ? 'Highest placeholder level' : `Upgrade for ${formatGress(cost)}`}
               </Text>
             </Pressable>
           </View>
