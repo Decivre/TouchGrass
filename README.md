@@ -178,16 +178,16 @@ If an ally has not been purchased, its highest level is 0 and it adds nothing. A
 
 Allies are animals. Chris has not named the full list, so the current roster is a **starter set** in `src/game/constants.ts`. Mechanical values are editable data.
 
-The snake is shown as a snake bouncing like a spring. Player-facing text does not describe the snake as having a leg. Mechanically the snake still uses a value of 1 in the ally formula. The Allies screen labels that as **Spring value: 1**.
+The snake is shown as a snake bouncing like a spring. Player-facing text does not describe the snake as having a leg. Mechanically the snake still uses a value of 1 in the ally formula. Ally cards do **not** display leg counts or the snake’s mechanical value. Each card shows the character description, that ally’s ’Gress per step, and its level.
 
 ### Starter roster
 
-| Ally | Mechanical value | Player-facing label | Notes |
-| --- | --- | --- | --- |
-| Snake | 1 | Spring value: 1 | Shown as a bouncing snake, not as a one-legged animal |
-| Duck | 2 | Legs: 2 | Starter two-legged animal |
-| Fox | 4 | Legs: 4 | Starter four-legged animal |
-| Beetle | 6 | Legs: 6 | Starter bug; other bugs may have more than 6 legs |
+| Ally | Mechanical value | Notes |
+| --- | --- | --- |
+| Snake | 1 | Shown as a bouncing snake; cards do not mention legs |
+| Duck | 2 | Starter two-legged animal |
+| Fox | 4 | Starter four-legged animal |
+| Beetle | 6 | Starter bug; other bugs may have more than 6 legs |
 
 Older saves that used Walking Stick, Trail Shoes, Park Pass, and Sunrise Club map onto Snake, Duck, Fox, and Beetle, keeping the purchased level.
 

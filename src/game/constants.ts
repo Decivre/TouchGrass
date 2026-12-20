@@ -83,7 +83,7 @@ export const ALLIES: AllyDefinition[] = [
   {
     id: 'duck',
     name: 'Duck',
-    description: 'A two-legged companion for paths, ponds, and park loops.',
+    description: 'A cheerful companion for paths, ponds, and park loops.',
     legs: 2,
     upgradeLevels: PLACEHOLDER_ALLY_UPGRADE_LEVELS,
     levelThresholds: PLACEHOLDER_ALLY_LEVEL_THRESHOLDS,
@@ -91,7 +91,7 @@ export const ALLIES: AllyDefinition[] = [
   {
     id: 'fox',
     name: 'Fox',
-    description: 'A four-legged scout that covers ground quickly.',
+    description: 'A quick scout that covers ground with ease.',
     legs: 4,
     upgradeLevels: PLACEHOLDER_ALLY_UPGRADE_LEVELS,
     levelThresholds: PLACEHOLDER_ALLY_LEVEL_THRESHOLDS,
@@ -99,7 +99,7 @@ export const ALLIES: AllyDefinition[] = [
   {
     id: 'beetle',
     name: 'Beetle',
-    description: 'A six-legged ally. Other bugs may have even more legs.',
+    description: 'A small armored ally from the grass and garden beds.',
     legs: 6,
     upgradeLevels: PLACEHOLDER_ALLY_UPGRADE_LEVELS,
     levelThresholds: PLACEHOLDER_ALLY_LEVEL_THRESHOLDS,

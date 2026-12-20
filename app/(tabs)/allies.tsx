@@ -7,7 +7,6 @@ import {
   allyHighestLevel,
   allyMaxLevel,
   allyMultiplier,
-  allyThresholdMultiplier,
   formatGress,
   formatRate,
 } from '@/src/game/engine';
@@ -49,13 +48,8 @@ export default function AlliesScreen() {
               </Text>
             </View>
             <Text style={[styles.body, { color: palette.muted }]}>{ally.description}</Text>
-            <Text style={[styles.body, { color: palette.muted }]}>
-              {ally.id === 'snake' ? `Spring value: ${ally.legs}` : `Legs: ${ally.legs}`}
-            </Text>
             <Text style={[styles.effect, { color: palette.tint }]}>
-              {level === 0
-                ? 'Adds nothing until the first upgrade'
-                : `${contribution.toFixed(2)} ’Gress/step · threshold ×${allyThresholdMultiplier(ally.id, level).toFixed(2)}`}
+              {contribution.toFixed(2)} ’Gress/step · Level {level}/{maxLevel}
             </Text>
             <Pressable
               disabled={!affordable}
