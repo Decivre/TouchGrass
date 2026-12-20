@@ -1,10 +1,11 @@
 import { AppState, Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { createInitialSave, applyHealthSync, buyUpgrade, gressPerStep } from '../game/engine';
+import { createInitialSave, applyHealthSync, buyAlly, buyEquipment, stepPayoutRate } from '../game/engine';
 import { loadSave, persistSave } from '../game/storage';
-import type { GameSave, SyncEvent, UpgradeId } from '../game/types';
+import type { AllyId, EquipmentId, GameSave, SyncEvent } from '../game/types';
 import { createHealthClient, createNativeHealthClient } from '../health';
+import { requestLiveStepPermissions, startLiveStepWatch } from '../health/liveSteps';
 import { subscribeSimulator } from '../health/simulator';
 import type { PermissionState } from '../health/types';
 
@@ -21,7 +22,8 @@ type GameContextValue = {
   syncNow: () => Promise<void>;
   requestHealthAccess: () => Promise<void>;
   openHealthSettings: () => Promise<void>;
-  purchase: (id: UpgradeId) => Promise<void>;
+  purchaseAlly: (id: AllyId) => Promise<void>;
+  purchaseEquipment: (id: EquipmentId) => Promise<void>;
   setUseSimulator: (enabled: boolean) => Promise<void>;
 };
 
@@ -39,6 +41,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [lastError, setLastError] = useState<string | null>(null);
   const saveRef = useRef(save);
   const syncing = useRef<Promise<void> | null>(null);
+  const liveTodayRef = useRef(0);
 
   saveRef.current = save;
 
@@ -73,6 +76,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
           return;
         }
         const snapshot = await client.readSnapshot();
+        snapshot.todaySteps = Math.max(snapshot.todaySteps, liveTodayRef.current);
+        liveTodayRef.current = snapshot.todaySteps;
         const result = applyHealthSync(saveRef.current, snapshot);
         setLastEvents(result.events);
         await commit(result.save);
@@ -93,6 +98,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setLastError(null);
       const native = createNativeHealthClient();
       const state = await native.requestPermissions();
+      await requestLiveStepPermissions();
       setPermission(state);
       await commit({ ...saveRef.current, permissionPrompted: true });
       if (state === 'granted') {
@@ -107,9 +113,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
     await createNativeHealthClient().openSettings();
   }, []);
 
-  const purchase = useCallback(
-    async (id: UpgradeId) => {
-      const next = buyUpgrade(saveRef.current, id);
+  const purchaseAlly = useCallback(
+    async (id: AllyId) => {
+      const next = buyAlly(saveRef.current, id);
+      await commit(next);
+    },
+    [commit],
+  );
+
+  const purchaseEquipment = useCallback(
+    async (id: EquipmentId) => {
+      const next = buyEquipment(saveRef.current, id);
       await commit(next);
     },
     [commit],
@@ -132,7 +146,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const withSimulator = simulatorAvailable() && Platform.OS === 'web' ? { ...loaded, useSimulator: true } : loaded;
       saveRef.current = withSimulator;
       setSave(withSimulator);
-      if (withSimulator.useSimulator !== loaded.useSimulator) {
+      liveTodayRef.current = withSimulator.lastTodaySteps;
+      if (withSimulator.useSimulator !== loaded.useSimulator || withSimulator.trueGress !== loaded.trueGress) {
         await persistSave(withSimulator);
       }
       setReady(true);
@@ -157,12 +172,53 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!ready) {
       return;
     }
+
+    let stopLive: (() => void) | undefined;
+    let active = AppState.currentState === 'active';
+
+    const startLive = () => {
+      if (usingSimulator || stopLive) {
+        return;
+      }
+      void startLiveStepWatch(
+        {
+          onLiveTodaySteps: (todaySteps) => {
+            liveTodayRef.current = Math.max(liveTodayRef.current, todaySteps);
+            void syncNow();
+          },
+          onHealthStoreChanged: () => {
+            void syncNow();
+          },
+        },
+        Math.max(saveRef.current.lastTodaySteps, liveTodayRef.current),
+      ).then((stop) => {
+        if (!active) {
+          stop();
+          return;
+        }
+        stopLive = stop;
+      });
+    };
+
+    const stopLiveWatch = () => {
+      stopLive?.();
+      stopLive = undefined;
+    };
+
+    if (active) {
+      startLive();
+    }
+
     const sub = AppState.addEventListener('change', (status) => {
-      if (status === 'active') {
+      active = status === 'active';
+      if (active) {
         void syncNow();
+        startLive();
+      } else {
+        stopLiveWatch();
       }
     });
-    const interval = setInterval(() => {
+    const workoutInterval = setInterval(() => {
       void syncNow();
     }, 60000);
     const unsubscribe = subscribeSimulator(() => {
@@ -172,17 +228,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
     });
     return () => {
       sub.remove();
-      clearInterval(interval);
+      clearInterval(workoutInterval);
       unsubscribe();
+      stopLiveWatch();
     };
-  }, [ready, syncNow]);
+  }, [ready, syncNow, usingSimulator]);
 
   const value = useMemo<GameContextValue>(
     () => ({
       ready,
       save,
       todaySteps: save.lastTodaySteps,
-      gressPerStep: gressPerStep(save.upgrades),
+      gressPerStep: stepPayoutRate(save),
       permission,
       sourceLabel: client.platformLabel,
       lastEvents,
@@ -191,7 +248,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       syncNow,
       requestHealthAccess,
       openHealthSettings,
-      purchase,
+      purchaseAlly,
+      purchaseEquipment,
       setUseSimulator,
     }),
     [
@@ -199,7 +257,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       lastError,
       lastEvents,
       permission,
-      purchase,
+      purchaseAlly,
+      purchaseEquipment,
       ready,
       requestHealthAccess,
       openHealthSettings,

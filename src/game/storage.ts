@@ -10,7 +10,17 @@ export async function loadSave(): Promise<GameSave> {
     if (!raw) {
       return createInitialSave();
     }
-    return normalizeSave(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    const save = normalizeSave(parsed);
+    const record = parsed as { trueGress?: unknown; allies?: unknown; equipment?: unknown };
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      (typeof record.trueGress !== 'number' || !record.allies || !record.equipment)
+    ) {
+      await persistSave(save);
+    }
+    return save;
   } catch {
     return createInitialSave();
   }

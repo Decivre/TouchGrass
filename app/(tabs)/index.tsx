@@ -5,7 +5,7 @@ import { useGame } from '@/src/state/GameProvider';
 import { PermissionBanner } from '@/src/ui/PermissionBanner';
 import { usePalette } from '@/src/ui/theme';
 
-export default function MeadowScreen() {
+export default function StatusScreen() {
   const palette = usePalette();
   const { ready, save, todaySteps, gressPerStep, lastEvents, lastError, sourceLabel, syncNow } = useGame();
 
@@ -37,9 +37,10 @@ export default function MeadowScreen() {
       <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <Text style={[styles.cardTitle, { color: palette.text }]}>How earning works</Text>
         <Text style={[styles.cardBody, { color: palette.muted }]}>
-          Before upgrades, one step is worth 1 ’Gress, and 1 ’Gress is the calories in one step. Walks and runs already
-          counted as steps do not pay a second time. Other workouts earn their calories divided by the calories in one
-          step, times the current multiplier.
+          Before allies or equipment, one step is worth 1 ’Gress, and 1 ’Gress is the calories in one step. Allies add
+          ’Gress per step from legs, upgrade level, and thresholds, and they treat workout step-equivalents as steps.
+          Equipment multiplies only the exercise types it matches. Walks and runs already counted as steps do not pay a
+          second time.
         </Text>
       </View>
 

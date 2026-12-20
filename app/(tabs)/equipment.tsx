@@ -1,0 +1,58 @@
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { EQUIPMENT } from '@/src/game/constants';
+import { equipmentCost, formatGress } from '@/src/game/engine';
+import { useGame } from '@/src/state/GameProvider';
+import { usePalette } from '@/src/ui/theme';
+
+export default function EquipmentScreen() {
+  const palette = usePalette();
+  const { save, purchaseEquipment } = useGame();
+
+  return (
+    <ScrollView style={{ backgroundColor: palette.background }} contentContainerStyle={styles.content}>
+      <Text style={[styles.balance, { color: palette.gold }]}>{formatGress(save.gress)}</Text>
+      <Text style={[styles.help, { color: palette.muted }]}>
+        Equipment multiplies only the exercise types it matches. It stacks with the ally multiplier.
+      </Text>
+
+      {EQUIPMENT.map((item) => {
+        const owned = save.equipment[item.id];
+        const cost = equipmentCost(item.id, owned);
+        const affordable = save.gress >= cost;
+        return (
+          <View key={item.id} style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+            <View style={styles.header}>
+              <Text style={[styles.name, { color: palette.text }]}>{item.name}</Text>
+              <Text style={[styles.owned, { color: palette.muted }]}>Owned {owned}</Text>
+            </View>
+            <Text style={[styles.body, { color: palette.muted }]}>{item.description}</Text>
+            <Text style={[styles.effect, { color: palette.tint }]}>
+              +{Math.round(item.bonus * 100)}% for {item.tags.join(', ')}
+            </Text>
+            <Pressable
+              disabled={!affordable}
+              onPress={() => void purchaseEquipment(item.id)}
+              style={[styles.buy, { backgroundColor: affordable ? palette.tint : palette.border }]}>
+              <Text style={[styles.buyText, { color: affordable ? '#fff' : palette.muted }]}>Buy for {formatGress(cost)}</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 20, gap: 14, paddingBottom: 40 },
+  balance: { fontSize: 28, fontWeight: '800' },
+  help: { fontSize: 14, lineHeight: 20 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  name: { fontSize: 18, fontWeight: '800' },
+  owned: { fontSize: 13, fontWeight: '600' },
+  body: { fontSize: 14, lineHeight: 20 },
+  effect: { fontSize: 14, fontWeight: '700' },
+  buy: { marginTop: 4, borderRadius: 999, alignItems: 'center', paddingVertical: 12 },
+  buyText: { fontWeight: '700' },
+});

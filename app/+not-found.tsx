@@ -11,7 +11,7 @@ export default function NotFoundScreen() {
       <View style={[styles.container, { backgroundColor: palette.background }]}>
         <Text style={[styles.title, { color: palette.text }]}>This screen does not exist.</Text>
         <Link href="/" style={styles.link}>
-          <Text style={[styles.linkText, { color: palette.tint }]}>Go to the meadow</Text>
+          <Text style={[styles.linkText, { color: palette.tint }]}>Go to Status</Text>
         </Link>
       </View>
     </>

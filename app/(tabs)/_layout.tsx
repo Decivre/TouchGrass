@@ -20,19 +20,19 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Meadow',
+          title: 'Status',
           tabBarIcon: ({ color }) => (
             <SymbolView name={{ ios: 'leaf.fill', android: 'grass', web: 'grass' }} tintColor={color} size={26} />
           ),
         }}
       />
       <Tabs.Screen
-        name="upgrades"
+        name="allies"
         options={{
-          title: 'Upgrades',
+          title: 'Allies',
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{ ios: 'arrow.up.circle.fill', android: 'upgrade', web: 'upgrade' }}
+              name={{ ios: 'person.2.fill', android: 'group', web: 'group' }}
               tintColor={color}
               size={26}
             />
@@ -40,12 +40,25 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="settings"
+        name="equipment"
         options={{
-          title: 'Settings',
+          title: 'Equipment',
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }}
+              name={{ ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' }}
+              tintColor={color}
+              size={26}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color }) => (
+            <SymbolView
+              name={{ ios: 'person.crop.circle.fill', android: 'person', web: 'person' }}
               tintColor={color}
               size={26}
             />

@@ -1,6 +1,6 @@
 # TouchGrass
 
-TouchGrass is a cross-platform incremental game for iPhone and Android. Walking and other exercise earn **’Gress**, which you spend on upgrades that raise how much each step is worth.
+TouchGrass is a cross-platform incremental game for iPhone and Android. Walking and other exercise earn **’Gress**, which you spend on allies and equipment that raise later earnings.
 
 This first playable version keeps progress on the device, reads steps and workouts from Apple Health or Health Connect, and includes a development simulator so the loop can be tested without real health data.
 
@@ -10,7 +10,7 @@ Chris asked for one codebase that ships to both iPhone and Android. TouchGrass u
 
 - One TypeScript app targets iOS, Android, and a web preview used for development.
 - Expo config plugins cover HealthKit and Health Connect without maintaining two native apps.
-- The game rules live in plain TypeScript, so conversion, upgrades, and double-counting can be tested without a phone.
+- The game rules live in plain TypeScript, so conversion, allies, equipment, and double-counting can be tested without a phone.
 - `react-native-health-connect` 5.x matches Expo SDK 58’s React Native 0.88. Version 6 needs React Native 0.89, which this SDK does not ship yet.
 
 Flutter would also work. Expo was the better fit here because the health libraries, config plugins, and web/dev simulator path are already aligned with a first playable build.
@@ -31,7 +31,7 @@ npx expo start
 npx expo start --web
 ```
 
-The web build always uses the development simulator. Open **Settings**, add steps or workouts, then buy upgrades on the **Upgrades** tab.
+The web build always uses the development simulator. Open **Profile**, add steps or workouts, then buy allies and equipment.
 
 ### iPhone
 
@@ -46,7 +46,7 @@ npx expo run:ios
 npx eas build --profile development --platform ios
 ```
 
-4. Launch the dev client, allow Apple Health read access for steps, workouts, and active energy.
+4. Launch the dev client, allow Apple Health read access for steps, workouts, and active energy, and allow Motion if asked.
 
 A physical iPhone is required for real Health data. The iOS Simulator has little or no Health history.
 
@@ -63,25 +63,38 @@ npx expo run:android
 npx eas build --profile development --platform android
 ```
 
-4. Allow read access for steps, exercise sessions, and active calories.
+4. Allow read access for steps, exercise sessions, and active calories, plus activity recognition for live steps.
 
 On a Play Store release, declare Health Connect data access in Play Console.
+
+## Tabs
+
+- **Status:** ’Gress balance, today’s steps, current step rate, and recent earnings.
+- **Allies:** the main ’Gress multiplier. Allies raise every exercise.
+- **Equipment:** multipliers for specific exercise types.
+- **Profile:** True ’Gress, health permissions, and the development simulator.
 
 ## Conversion rules
 
 The base value of **’Gress** is one pedometer step:
 
-- Before upgrades or other multipliers, **1 step = 1 ’Gress**.
+- Before allies, equipment, or other multipliers, **1 step = 1 ’Gress**.
 - One ’Gress therefore represents the calories burned by one step.
-- Upgrades raise the current multiplier (shown in the app as ’Gress per step). They do not change the definition of the base unit.
+- Multipliers do not change the definition of the base unit.
 
 A non-step workout earns:
 
 ```
-workout ’Gress = (workout kcal / kcal in one step) × current multipliers
+workout ’Gress = (workout kcal / kcal in one step) × ally rate × matching equipment multiplier
 ```
 
-If a workout burns twice the calories of one step, it earns 2 ’Gress before upgrades. After a multiplier of 1.10, that same workout earns 2.20 ’Gress.
+Steps earn:
+
+```
+step ’Gress = new steps × ally rate × step equipment multiplier
+```
+
+If a workout burns twice the calories of one step, it earns 2 True ’Gress. Allies treat those 2 step-equivalents as 2 steps. If matching equipment also applies, that equipment multiplier is applied after the ally rate.
 
 ### Calories in one step
 
@@ -130,30 +143,89 @@ Daily step totals use HealthKit / Health Connect **aggregate** queries, which al
 
 If a health total later drops, TouchGrass keeps the higher watermark and does not claw ’Gress back.
 
-## Upgrades
+## True ’Gress
 
-Before upgrades, the multiplier is **1.00**, so each step pays **1 ’Gress**.
+**True ’Gress** is the lifetime total earned **before** allies, equipment, or other multipliers:
 
-Each upgrade is repeatable. Cost after `n` purchases is `floor(baseCost × growth^n)`.
+- Each credited step adds 1 True ’Gress.
+- A non-step workout adds `workout kcal / 0.04` True ’Gress.
+- Spending ’Gress does not reduce True ’Gress.
+- The spendable balance and lifetime ’Gress still include multipliers.
 
-| Upgrade | Effect | Base cost | Cost growth |
-| --- | --- | --- | --- |
-| Walking Stick | +0.10 ’Gress/step | 25 | 1.15 |
-| Trail Shoes | +0.25 ’Gress/step | 80 | 1.18 |
-| Park Pass | +0.50 ’Gress/step | 250 | 1.20 |
-| Sunrise Club | +1.00 ’Gress/step | 800 | 1.22 |
+The value is stored on the save as `trueGress`. Older saves without that field are migrated: if no allies are owned, True ’Gress equals lifetime ’Gress; if allies are already owned, it is approximated as `lifetimeGress / current ally multiplier` because historical rates were not stored.
 
-Upgrades apply to steps and workouts credited **after** the purchase. Earlier earnings are not recalculated.
+True ’Gress is shown on the **Profile** tab.
+
+## Live step updates
+
+While the app is open, TouchGrass updates steps promptly instead of waiting for the old 60-second refresh. The watermark still prevents paying the same steps twice. Steps taken while the app was closed are credited on the next full health sync.
+
+- **iPhone:** Core Motion (`expo-sensors` Pedometer) streams steps while the app is foregrounded, and today’s Core Motion total is merged with the HealthKit day total. HealthKit also notifies the app when the step store changes. Motion permission is requested for the live pedometer.
+- **Android:** Health Connect cannot stream or observe step changes. While the app is open, the hardware step counter supplies live deltas, and Health Connect is re-read on each tick plus every 3 seconds so delayed writer-app updates still arrive. `ACTIVITY_RECOGNITION` is required for the pedometer. If the pedometer is unavailable, the 3-second Health Connect poll is the fallback.
+- **Simulator / web:** simulator changes apply immediately. Profile can start a live walk that adds steps every second.
+
+Workouts are still refreshed on launch, when the app returns to the foreground, and once a minute while open. Live pedometer updates stop in the background, which is a platform limit.
+
+## Allies
+
+Each ally provides:
+
+```
+ally ’Gress per step = legs × highest purchased upgrade level × level-threshold multipliers
+```
+
+If an ally has not been purchased, its highest level is 0 and it adds nothing. Allies also apply to Apple Health / Health Connect exercises: a workout worth 100 step-equivalents is treated as 100 steps.
+
+The original upgrade names are kept as the starter allies. Legs, upgrade levels, costs, and threshold multipliers live in `src/game/constants.ts` so they can be filled in without rewriting the formula.
+
+### Placeholder values currently on screen
+
+These are labeled placeholders, not Chris’s final numbers:
+
+| Field | Placeholder |
+| --- | --- |
+| Legs, every ally | 2 |
+| Upgrade levels | 1 through 5 |
+| Level costs | 25, 40, 60, 90, 130 |
+| Threshold | level 5 grants ×1.25 |
+| Combining allies | base 1 ’Gress/step + sum of ally contributions |
+
+With those placeholders, Walking Stick at level 1 adds 2 ’Gress per step, so the ally rate becomes 3. At level 5 it adds `2 × 5 × 1.25 = 12.5`.
+
+### Open questions for Chris
+
+1. How many legs does each ally have?
+2. What upgrade levels exist for each ally, and what does each level cost?
+3. What are the level thresholds, and what multiplier does each threshold grant?
+4. If several thresholds are reached, are their multipliers multiplied together, added, or is only the highest used?
+5. How do several allies combine: add their ’Gress-per-step values, multiply them, or some other rule?
+6. Does the base 1 ’Gress per step remain after allies are purchased, or do allies replace that base rate?
+7. Is there a maximum ally level?
+8. Are the current ally names (Walking Stick, Trail Shoes, Park Pass, Sunrise Club) the real ally roster?
+
+## Equipment
+
+Chris has not named equipment yet, so this starter set is easy to change in `src/game/constants.ts`. Each item boosts only its listed exercise tags. Bonuses from matching items add together, then multiply with the ally multiplier.
+
+| Equipment | Boosts | Bonus per copy | Base cost | Cost growth |
+| --- | --- | --- | --- | --- |
+| Trail Poles | steps | +10% | 40 | 1.16 |
+| Cycling Gloves | cycling | +20% | 60 | 1.18 |
+| Swim Cap | swimming | +20% | 60 | 1.18 |
+| Lifting Straps | strength training | +20% | 70 | 1.18 |
+| Yoga Mat | yoga, Pilates, stretching | +15% | 50 | 1.16 |
+
+Allies and equipment apply to earnings credited **after** the purchase. Earlier earnings are not recalculated.
 
 ## Permissions and the simulator
 
-- The Meadow screen explains why health access is needed and can request it.
-- Android reports a real grant or denial. After a denial, Settings can open Health Connect.
+- The Status screen explains why health access is needed and can request it.
+- Android reports a real grant or denial. After a denial, Profile can open Health Connect.
 - iOS never tells an app that Health **read** access was denied. A denied read looks like zero data. The app still offers a path back to Health settings.
 - If Health Connect is missing or outdated, the app says so and links out to install or update it.
-- In development (`__DEV__`) and on web, **Settings → Development simulator** can add steps, a walk, or a ride. A recorded walk adds steps and does not pay a second workout bonus.
+- In development (`__DEV__`) and on web, **Profile → Development simulator** can add steps, a walk, a ride, or a live walk. A recorded walk adds steps and does not pay a second workout bonus.
 
-Progress, upgrade counts, watermarks, and credited workout ids are stored on device with AsyncStorage.
+Progress, ally counts, equipment counts, watermarks, credited workout ids, and True ’Gress are stored on device with AsyncStorage. Older saves that stored the general upgrades under `upgrades` are loaded as allies.
 
 ## What Chris still needs to do
 
@@ -161,3 +233,5 @@ Progress, upgrade counts, watermarks, and credited workout ids are stored on dev
 - Create a Play Console listing, complete the Health Connect declaration, and test on a physical Android phone with Health Connect data.
 - Replace `com.touchgrass.app` if you want a different bundle id / application id.
 - Add a privacy policy URL before store review. Health Connect’s permission sheet expects one.
+- Rename or retune the starter equipment once the intended items and exercise boosts are decided.
+- Answer the ally open questions above and replace the placeholder legs, levels, costs, thresholds, and combination rule.

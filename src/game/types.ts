@@ -1,6 +1,12 @@
-export type UpgradeId = 'walkingStick' | 'trailShoes' | 'parkPass' | 'sunriseClub';
+export type AllyId = 'walkingStick' | 'trailShoes' | 'parkPass' | 'sunriseClub';
 
-export type UpgradeCounts = Record<UpgradeId, number>;
+export type EquipmentId = 'trailPoles' | 'cyclingGloves' | 'swimCap' | 'liftingStraps' | 'yogaMat';
+
+export type AllyCounts = Record<AllyId, number>;
+
+export type EquipmentCounts = Record<EquipmentId, number>;
+
+export type ExerciseTag = 'steps' | 'cycling' | 'swimming' | 'strength' | 'mindBody';
 
 export type WorkoutKind = 'stepBased' | 'other';
 
@@ -23,7 +29,10 @@ export type GameSave = {
   version: 1;
   gress: number;
   lifetimeGress: number;
-  upgrades: UpgradeCounts;
+  /** Lifetime 'Gress earned before allies, equipment, or other multipliers. */
+  trueGress: number;
+  allies: AllyCounts;
+  equipment: EquipmentCounts;
   todayCredit: DayCredit;
   yesterdayCredit: DayCredit;
   creditedWorkoutIds: string[];

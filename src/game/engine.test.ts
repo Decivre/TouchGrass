@@ -3,14 +3,22 @@ import { describe, it } from 'node:test';
 
 import { classifyWorkout } from '../health/classify';
 import {
+  allyCost,
+  allyGressPerStep,
+  allyMultiplier,
   applyHealthSync,
-  buyUpgrade,
+  buyAlly,
+  buyEquipment,
   createInitialSave,
-  gressPerStep,
+  equipmentMultiplier,
   estimateWorkoutKcal,
-  upgradeCost,
+  migrateTrueGress,
+  normalizeSave,
+  stepPayoutRate,
   workoutCalories,
   workoutGress,
+  workoutPayoutRate,
+  workoutTrueGress,
 } from './engine';
 import { KCAL_PER_STEP } from './constants';
 import type { HealthSnapshot, HealthWorkout } from './types';
@@ -42,20 +50,23 @@ function workout(partial: Partial<HealthWorkout> & Pick<HealthWorkout, 'id' | 'k
 }
 
 describe('TouchGrass engine', () => {
-  it('defines one Gress as one step before upgrades or multipliers', () => {
+  it('defines one Gress as one step before allies or equipment', () => {
     const save = createInitialSave(now);
-    assert.equal(gressPerStep(save.upgrades), 1);
+    assert.equal(allyMultiplier(save.allies), 1);
+    assert.equal(stepPayoutRate(save), 1);
     const twoStepWorkout = workout({ id: 'eq-1', kind: 'other', energyKcal: KCAL_PER_STEP * 2 });
-    assert.equal(workoutGress(twoStepWorkout, gressPerStep(save.upgrades)), 2);
+    assert.equal(workoutGress(twoStepWorkout, workoutPayoutRate(save, twoStepWorkout)), 2);
   });
 
   it('awards Gress for new steps and does not pay twice', () => {
     const first = applyHealthSync(createInitialSave(now), snapshot({ todaySteps: 1200 }), now);
     assert.equal(first.save.gress, 1200);
+    assert.equal(first.save.trueGress, 1200);
     assert.equal(first.save.todayCredit.steps, 1200);
 
     const second = applyHealthSync(first.save, snapshot({ todaySteps: 1200 }), now);
     assert.equal(second.save.gress, 1200);
+    assert.equal(second.save.trueGress, 1200);
     assert.equal(second.gressEarned, 0);
 
     const third = applyHealthSync(second.save, snapshot({ todaySteps: 1500 }), now);
@@ -87,24 +98,64 @@ describe('TouchGrass engine', () => {
     assert.equal(morning.save.todayCredit.steps, 800);
   });
 
-  it('raises the step rate when an upgrade is purchased', () => {
+  it('uses legs times highest level times threshold multipliers for each ally', () => {
+    assert.equal(allyGressPerStep('walkingStick', 0), 0);
+    assert.equal(allyGressPerStep('walkingStick', 1), 2);
+    assert.equal(allyGressPerStep('walkingStick', 5), 2 * 5 * 1.25);
+
     let save = applyHealthSync(createInitialSave(now), snapshot({ todaySteps: 100 }), now).save;
     save = { ...save, gress: 25 };
-    save = buyUpgrade(save, 'walkingStick');
-    assert.equal(save.upgrades.walkingStick, 1);
+    save = buyAlly(save, 'walkingStick');
+    assert.equal(save.allies.walkingStick, 1);
     assert.equal(save.gress, 0);
-    assert.equal(gressPerStep(save.upgrades), 1.1);
-    assert.equal(upgradeCost('walkingStick', 1), Math.floor(25 * 1.15));
+    assert.equal(allyMultiplier(save.allies), 3);
+    assert.equal(allyCost('walkingStick', 1), 40);
 
     const after = applyHealthSync(save, snapshot({ todaySteps: 200 }), now);
-    assert.equal(after.gressEarned, 110);
-    assert.equal(after.save.gress, 110);
+    assert.equal(after.gressEarned, 300);
+    assert.equal(after.save.gress, 300);
+    assert.equal(after.save.trueGress, 200);
   });
 
-  it('refuses an upgrade the player cannot afford', () => {
+  it('lets equipment multiply only matching exercise types', () => {
+    let save = createInitialSave(now);
+    save = { ...save, gress: 200 };
+    save = buyEquipment(save, 'trailPoles');
+    save = buyEquipment(save, 'cyclingGloves');
+    assert.equal(equipmentMultiplier(save.equipment, ['steps']), 1.1);
+    assert.equal(equipmentMultiplier(save.equipment, ['cycling']), 1.2);
+    assert.equal(stepPayoutRate(save), 1.1);
+
+    const ride = workout({ id: 'ride-1', kind: 'other', activityType: 'cycling', energyKcal: 0.08 });
+    const yoga = workout({ id: 'yoga-2', kind: 'other', activityType: 'yoga', energyKcal: 0.08 });
+    assert.equal(workoutPayoutRate(save, ride), 1.2);
+    assert.equal(workoutPayoutRate(save, yoga), 1);
+
+    const afterSteps = applyHealthSync(save, snapshot({ todaySteps: 100 }), now);
+    assert.equal(afterSteps.gressEarned, 110);
+    assert.equal(afterSteps.save.trueGress, 100);
+
+    const afterRide = applyHealthSync(afterSteps.save, snapshot({ todaySteps: 100, workouts: [ride, yoga] }), now);
+    assert.equal(afterRide.gressEarned, 2.4 + 2);
+    assert.equal(afterRide.save.trueGress, 104);
+  });
+
+  it('stacks ally and equipment multipliers', () => {
+    let save = createInitialSave(now);
+    save = { ...save, gress: 100 };
+    save = buyAlly(save, 'walkingStick');
+    save = buyEquipment(save, 'cyclingGloves');
+    const ride = workout({ id: 'ride-2', kind: 'other', activityType: 'cycling', energyKcal: 0.08 });
+    assert.equal(workoutPayoutRate(save, ride), 3 * 1.2);
+    const result = applyHealthSync(save, snapshot({ workouts: [ride] }), now);
+    assert.equal(result.gressEarned, 7.2);
+    assert.equal(result.save.trueGress, 2);
+  });
+
+  it('refuses an ally the player cannot afford', () => {
     const save = createInitialSave(now);
-    const next = buyUpgrade(save, 'sunriseClub');
-    assert.equal(next.upgrades.sunriseClub, 0);
+    const next = buyAlly(save, 'sunriseClub');
+    assert.equal(next.allies.sunriseClub, 0);
     assert.equal(next.gress, 0);
   });
 
@@ -151,13 +202,41 @@ describe('TouchGrass engine', () => {
     assert.equal(again.save.gress, result.save.gress);
   });
 
-  it('scales workout rewards with the current Gress-per-step rate', () => {
+  it('scales workout rewards with the current ally multiplier', () => {
     let save = createInitialSave(now);
     save = { ...save, gress: 25 };
-    save = buyUpgrade(save, 'walkingStick');
-    const swim = workout({ id: 'swim-1', kind: 'other', energyKcal: 0.08, durationMinutes: 25 });
+    save = buyAlly(save, 'walkingStick');
+    const swim = workout({ id: 'swim-1', kind: 'other', activityType: 'swimming', energyKcal: 0.08, durationMinutes: 25 });
+    assert.equal(workoutTrueGress(swim), 2);
     const result = applyHealthSync(save, snapshot({ workouts: [swim] }), now);
-    assert.equal(result.gressEarned, 2.2);
+    assert.equal(result.gressEarned, 6);
+    assert.equal(result.save.trueGress, 2);
+  });
+
+  it('does not reduce True Gress when allies are purchased', () => {
+    let save = applyHealthSync(createInitialSave(now), snapshot({ todaySteps: 100 }), now).save;
+    save = buyAlly(save, 'walkingStick');
+    assert.equal(save.trueGress, 100);
+    assert.equal(save.gress, 75);
+  });
+
+  it('migrates True Gress and old upgrade counts into allies', () => {
+    assert.equal(migrateTrueGress({ lifetimeGress: 500, allies: createInitialSave(now).allies }), 500);
+    assert.equal(
+      migrateTrueGress({
+        lifetimeGress: 300,
+        upgrades: { ...createInitialSave(now).allies, walkingStick: 1 },
+      }),
+      100,
+    );
+    const migrated = normalizeSave({
+      lifetimeGress: 800,
+      gress: 200,
+      upgrades: { walkingStick: 2, trailShoes: 0, parkPass: 0, sunriseClub: 0 },
+    });
+    assert.equal(migrated.allies.walkingStick, 2);
+    assert.equal(migrated.equipment.trailPoles, 0);
+    assert.equal(migrated.trueGress, 160);
   });
 
   it('classifies walks and runs as step-based and cycling as other', () => {

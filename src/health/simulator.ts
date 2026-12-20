@@ -98,7 +98,33 @@ export async function addSimulatedWorkout(activityType: string, minutes: number,
   return next;
 }
 
+let liveWalkTimer: ReturnType<typeof setInterval> | null = null;
+
+export function isLiveWalkRunning(): boolean {
+  return liveWalkTimer != null;
+}
+
+export function startSimulatedLiveWalk(stepsPerSecond = 2): void {
+  if (liveWalkTimer) {
+    return;
+  }
+  liveWalkTimer = setInterval(() => {
+    void addSimulatedSteps(stepsPerSecond);
+  }, 1000);
+  emit();
+}
+
+export function stopSimulatedLiveWalk(): void {
+  if (!liveWalkTimer) {
+    return;
+  }
+  clearInterval(liveWalkTimer);
+  liveWalkTimer = null;
+  emit();
+}
+
 export async function resetSimulator(): Promise<SimulatorState> {
+  stopSimulatedLiveWalk();
   const next = emptyState();
   await saveSimulatorState(next);
   return next;

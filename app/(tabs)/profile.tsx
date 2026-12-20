@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { formatGress, formatTrueGress } from '@/src/game/engine';
 import { useGame } from '@/src/state/GameProvider';
-import { addSimulatedSteps, addSimulatedWorkout, resetSimulator } from '@/src/health/simulator';
+import {
+  addSimulatedSteps,
+  addSimulatedWorkout,
+  isLiveWalkRunning,
+  resetSimulator,
+  startSimulatedLiveWalk,
+  stopSimulatedLiveWalk,
+} from '@/src/health/simulator';
 import { usePalette } from '@/src/ui/theme';
 
-export default function SettingsScreen() {
+export default function ProfileScreen() {
   const palette = usePalette();
   const {
     save,
@@ -18,6 +26,7 @@ export default function SettingsScreen() {
     syncNow,
   } = useGame();
   const [busy, setBusy] = useState(false);
+  const [liveWalk, setLiveWalk] = useState(isLiveWalkRunning());
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -31,6 +40,15 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: palette.background }} contentContainerStyle={styles.content}>
+      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <Text style={[styles.title, { color: palette.text }]}>True ’Gress</Text>
+        <Text style={[styles.body, { color: palette.muted }]}>
+          Lifetime ’Gress earned before allies, equipment, or other multipliers. Spending does not reduce it.
+        </Text>
+        <Text style={[styles.trueValue, { color: palette.gold }]}>{formatTrueGress(save.trueGress)}</Text>
+        <Text style={[styles.body, { color: palette.muted }]}>Lifetime earned {formatGress(save.lifetimeGress)}</Text>
+      </View>
+
       <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <Text style={[styles.title, { color: palette.text }]}>Health source</Text>
         <Text style={[styles.body, { color: palette.muted }]}>
@@ -87,8 +105,25 @@ export default function SettingsScreen() {
           </Pressable>
           <Pressable
             disabled={busy}
+            style={[styles.button, { backgroundColor: palette.tint }]}
+            onPress={() => {
+              if (liveWalk) {
+                stopSimulatedLiveWalk();
+                setLiveWalk(false);
+              } else {
+                startSimulatedLiveWalk();
+                setLiveWalk(true);
+              }
+            }}>
+            <Text style={styles.buttonText}>{liveWalk ? 'Stop live walk' : 'Start live walk'}</Text>
+          </Pressable>
+          <Pressable
+            disabled={busy}
             style={[styles.secondary, { borderColor: palette.border }]}
-            onPress={() => void run(async () => resetSimulator().then(() => undefined))}>
+            onPress={() => {
+              setLiveWalk(false);
+              void run(async () => resetSimulator().then(() => undefined));
+            }}>
             <Text style={[styles.secondaryText, { color: palette.text }]}>Reset simulator totals</Text>
           </Pressable>
         </View>
@@ -106,46 +141,14 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: 20,
-    gap: 14,
-    paddingBottom: 40,
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  body: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  button: {
-    borderRadius: 999,
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: '700',
-  },
-  secondary: {
-    borderRadius: 999,
-    borderWidth: 1,
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  secondaryText: {
-    fontWeight: '700',
-  },
+  content: { padding: 20, gap: 14, paddingBottom: 40 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
+  title: { fontSize: 16, fontWeight: '700' },
+  body: { fontSize: 14, lineHeight: 20 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  button: { borderRadius: 999, alignItems: 'center', paddingVertical: 12 },
+  buttonText: { color: '#fff', fontWeight: '700' },
+  secondary: { borderRadius: 999, borderWidth: 1, alignItems: 'center', paddingVertical: 12 },
+  secondaryText: { fontWeight: '700' },
+  trueValue: { fontSize: 22, fontWeight: '800' },
 });
