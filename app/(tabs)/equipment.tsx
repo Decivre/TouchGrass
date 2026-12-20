@@ -43,7 +43,9 @@ export default function EquipmentScreen() {
               disabled={!affordable}
               onPress={() => void purchaseEquipment(item.id)}
               style={[styles.buy, { backgroundColor: affordable ? palette.tint : palette.border }]}>
-              <Text style={[styles.buyText, { color: affordable ? '#fff' : palette.muted }]}>Buy for {formatGress(cost)}</Text>
+              <Text style={[styles.buyText, { color: affordable ? '#fff' : palette.muted }]}>
+                Buy for {formatGress(cost)} · +{Math.round(item.bonus * 100)}%
+              </Text>
             </Pressable>
           </View>
         );

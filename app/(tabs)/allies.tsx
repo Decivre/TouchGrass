@@ -7,6 +7,7 @@ import {
   allyHighestLevel,
   allyMaxLevel,
   allyMultiplier,
+  allyUpgradeGain,
   formatGress,
   formatRate,
 } from '@/src/game/engine';
@@ -36,6 +37,7 @@ export default function AlliesScreen() {
         const atMax = level >= maxLevel;
         const affordable = !atMax && save.gress >= cost;
         const contribution = allyGressPerStep(ally.id, level);
+        const gain = allyUpgradeGain(ally.id, level);
         return (
           <View key={ally.id} style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
             <View style={styles.header}>
@@ -56,7 +58,9 @@ export default function AlliesScreen() {
               onPress={() => void purchaseAlly(ally.id)}
               style={[styles.buy, { backgroundColor: affordable ? palette.tint : palette.border }]}>
               <Text style={[styles.buyText, { color: affordable ? '#fff' : palette.muted }]}>
-                {atMax ? 'Highest placeholder level' : `Upgrade for ${formatGress(cost)}`}
+                {atMax
+                  ? 'Highest placeholder level'
+                  : `Upgrade for ${formatGress(cost)} · +${gain.toFixed(2)} 'Gress/step`}
               </Text>
             </Pressable>
           </View>

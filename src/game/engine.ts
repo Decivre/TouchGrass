@@ -136,6 +136,23 @@ export function allyMaxLevel(id: AllyId): number {
   return allyDefinition(id).upgradeLevels.reduce((max, entry) => Math.max(max, entry.level), 0);
 }
 
+/** Increase in this ally's 'Gress/step from buying the next level, including a newly reached threshold. */
+export function allyUpgradeGain(id: AllyId, currentLevel: number): number {
+  const nextLevel = currentLevel + 1;
+  if (nextLevel > allyMaxLevel(id)) {
+    return 0;
+  }
+  return roundGress(allyGressPerStep(id, nextLevel) - allyGressPerStep(id, currentLevel));
+}
+
+export function equipmentDefinition(id: EquipmentId) {
+  const item = EQUIPMENT.find((entry) => entry.id === id);
+  if (!item) {
+    throw new Error(`Unknown equipment: ${id}`);
+  }
+  return item;
+}
+
 export function equipmentCost(id: EquipmentId, owned: number): number {
   const item = EQUIPMENT.find((entry) => entry.id === id);
   if (!item) {

@@ -6,6 +6,7 @@ import {
   allyCost,
   allyGressPerStep,
   allyMultiplier,
+  allyUpgradeGain,
   applyHealthSync,
   buyAlly,
   buyEquipment,
@@ -105,6 +106,11 @@ describe('TouchGrass engine', () => {
     assert.equal(allyGressPerStep('fox', 1), 4);
     assert.equal(allyGressPerStep('beetle', 1), 6);
     assert.equal(allyGressPerStep('snake', 5), 1 * 5 * 1.25);
+    assert.equal(allyUpgradeGain('snake', 0), 1);
+    assert.equal(allyUpgradeGain('duck', 0), 2);
+    assert.equal(allyUpgradeGain('fox', 1), 4);
+    assert.equal(allyUpgradeGain('snake', 4), 2.25);
+    assert.equal(allyUpgradeGain('snake', 5), 0);
 
     let save = applyHealthSync(createInitialSave(now), snapshot({ todaySteps: 100 }), now).save;
     save = { ...save, gress: 25 };

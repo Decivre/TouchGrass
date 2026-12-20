@@ -204,6 +204,8 @@ Upgrade levels, costs, thresholds, and ally combination are still placeholders:
 
 With those placeholders, Snake at level 1 adds 1 ’Gress per step, so the ally rate becomes 2. Beetle at level 1 adds 6. Snake at level 5 adds `1 × 5 × 1.25 = 6.25`.
 
+Upgrade buttons show the next level’s real ’Gress/step increase, including a threshold that the next level would trigger. For example, Snake from level 4 to 5 adds `+2.25 'Gress/step` because level 5 applies the ×1.25 threshold. Equipment buy buttons show the percent bonus that purchase adds.
+
 ### Open questions for Chris
 
 1. What is the full ally roster beyond this starter set?
