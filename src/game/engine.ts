@@ -5,6 +5,7 @@ import {
   EMPTY_ALLIES,
   EMPTY_EQUIPMENT,
   EQUIPMENT,
+  JOGGING_SPEED_MPS,
   LEGACY_ALLY_ID_MAP,
   FALLBACK_BODY_MASS_KG,
   KCAL_PER_STEP,
@@ -35,6 +36,7 @@ export function createInitialSave(now: Date = new Date()): GameSave {
     allies: { ...EMPTY_ALLIES },
     equipment: { ...EMPTY_EQUIPMENT },
     todayCredit: { day: today, steps: 0 },
+    todayJoggingCredit: { day: today, steps: 0 },
     yesterdayCredit: { day: yesterday, steps: 0 },
     creditedWorkoutIds: [],
     lastSyncAt: null,
@@ -87,7 +89,7 @@ export function gressPerStep(allies: AllyCounts): number {
 
 export function equipmentMultiplier(equipment: EquipmentCounts, tags: ExerciseTag[]): number {
   return EQUIPMENT.reduce((multiplier, item) => {
-    if (!item.tags.some((tag) => tags.includes(tag))) {
+    if (item.condition !== 'always' || !item.tags.some((tag) => tags.includes(tag))) {
       return multiplier;
     }
     return multiplier + item.bonus * (equipment[item.id] ?? 0);
@@ -117,6 +119,19 @@ export function exerciseTagsForWorkout(workout: HealthWorkout): ExerciseTag[] {
 
 export function stepPayoutRate(save: Pick<GameSave, 'allies' | 'equipment'>): number {
   return allyMultiplier(save.allies) * equipmentMultiplier(save.equipment, ['steps']);
+}
+
+export function bootsMultiplier(equipment: EquipmentCounts): number {
+  return EQUIPMENT.reduce((multiplier, item) => {
+    if (item.condition !== 'joggingOrFaster') {
+      return multiplier;
+    }
+    return multiplier + item.bonus * (equipment[item.id] ?? 0);
+  }, 1);
+}
+
+export function isJoggingSpeed(speedMps: number): boolean {
+  return speedMps >= JOGGING_SPEED_MPS;
 }
 
 export function workoutPayoutRate(save: Pick<GameSave, 'allies' | 'equipment'>, workout: HealthWorkout): number {
@@ -279,9 +294,20 @@ export function applyHealthSync(save: GameSave, snapshot: HealthSnapshot, now: D
     gressEarned += todayAward.gress;
     trueGressEarned += todayAward.steps * BASE_GRESS_PER_STEP;
   }
+  const joggingTotal = Math.max(0, Math.min(snapshot.todaySteps, Math.floor(snapshot.joggingSteps ?? 0)));
+  const joggingCredit = next.todayJoggingCredit.day === snapshot.today ? next.todayJoggingCredit.steps : 0;
+  const joggingNew = Math.max(0, Math.min(todayAward.steps, joggingTotal - joggingCredit));
+  if (joggingNew > 0) {
+    const bootsBonus = roundGress(joggingNew * stepRate * (bootsMultiplier(next.equipment) - 1));
+    if (bootsBonus > 0) {
+      events.push({ type: 'steps', day: snapshot.today, steps: joggingNew, gress: bootsBonus });
+      gressEarned += bootsBonus;
+    }
+  }
   next = {
     ...next,
     todayCredit: { day: snapshot.today, steps: todayAward.watermark },
+    todayJoggingCredit: { day: snapshot.today, steps: Math.max(joggingCredit, joggingTotal) },
     lastTodaySteps: snapshot.todaySteps,
   };
 
@@ -354,6 +380,8 @@ function rollCreditsToCurrentDay(save: GameSave, snapshot: HealthSnapshot, now: 
   if (save.todayCredit.day === today) {
     return {
       ...save,
+      todayJoggingCredit:
+        save.todayJoggingCredit?.day === today ? save.todayJoggingCredit : { day: today, steps: 0 },
       yesterdayCredit: save.yesterdayCredit.day === yesterday ? save.yesterdayCredit : { day: yesterday, steps: 0 },
     };
   }
@@ -363,6 +391,7 @@ function rollCreditsToCurrentDay(save: GameSave, snapshot: HealthSnapshot, now: 
       ...save,
       yesterdayCredit: { day: yesterday, steps: save.todayCredit.steps },
       todayCredit: { day: today, steps: 0 },
+      todayJoggingCredit: { day: today, steps: 0 },
     };
   }
 
@@ -370,6 +399,7 @@ function rollCreditsToCurrentDay(save: GameSave, snapshot: HealthSnapshot, now: 
     ...save,
     yesterdayCredit: { day: yesterday, steps: 0 },
     todayCredit: { day: today, steps: 0 },
+    todayJoggingCredit: { day: today, steps: 0 },
   };
 }
 
@@ -427,6 +457,7 @@ export function normalizeSave(raw: unknown, now: Date = new Date()): GameSave {
     allies: migrateAllyCounts(value.allies ?? value.upgrades ?? {}),
     equipment: { ...EMPTY_EQUIPMENT, ...(value.equipment ?? {}) },
     todayCredit: value.todayCredit ?? fallback.todayCredit,
+    todayJoggingCredit: value.todayJoggingCredit ?? fallback.todayJoggingCredit,
     yesterdayCredit: value.yesterdayCredit ?? fallback.yesterdayCredit,
     creditedWorkoutIds: Array.isArray(value.creditedWorkoutIds) ? value.creditedWorkoutIds : [],
     lastTodaySteps: Number(value.lastTodaySteps) || 0,

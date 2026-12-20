@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { formatGress, formatTrueGress } from '@/src/game/engine';
@@ -8,9 +8,11 @@ import {
   addSimulatedWorkout,
   isLiveWalkRunning,
   resetSimulator,
+  setSimulatedJogging,
   startSimulatedLiveWalk,
   stopSimulatedLiveWalk,
 } from '@/src/health/simulator';
+import { loadSimulatorState } from '@/src/health/simulator';
 import { usePalette } from '@/src/ui/theme';
 
 export default function ProfileScreen() {
@@ -27,6 +29,11 @@ export default function ProfileScreen() {
   } = useGame();
   const [busy, setBusy] = useState(false);
   const [liveWalk, setLiveWalk] = useState(isLiveWalkRunning());
+  const [simulateJogging, setSimulateJoggingState] = useState(false);
+
+  useEffect(() => {
+    void loadSimulatorState().then((state) => setSimulateJoggingState(state.simulateJogging));
+  }, []);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -102,6 +109,16 @@ export default function ProfileScreen() {
             style={[styles.button, { backgroundColor: palette.tint }]}
             onPress={() => void run(async () => addSimulatedWorkout('yoga', 20, null).then(() => undefined))}>
             <Text style={styles.buttonText}>Record yoga with no calorie data</Text>
+          </Pressable>
+          <Pressable
+            disabled={busy}
+            style={[styles.button, { backgroundColor: palette.tint }]}
+            onPress={() => {
+              const next = !simulateJogging;
+              setSimulateJoggingState(next);
+              void setSimulatedJogging(next);
+            }}>
+            <Text style={styles.buttonText}>{simulateJogging ? 'Stop simulated jogging' : 'Simulate jogging speed'}</Text>
           </Pressable>
           <Pressable
             disabled={busy}

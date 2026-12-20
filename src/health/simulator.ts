@@ -10,6 +10,8 @@ export type SimulatorState = {
   today: string;
   todaySteps: number;
   yesterdaySteps: number;
+  joggingSteps: number;
+  simulateJogging: boolean;
   workouts: HealthWorkout[];
 };
 
@@ -29,6 +31,8 @@ function emptyState(now: Date = new Date()): SimulatorState {
     today: localDateKey(now),
     todaySteps: 0,
     yesterdaySteps: 0,
+    joggingSteps: 0,
+    simulateJogging: false,
     workouts: [],
   };
 }
@@ -46,6 +50,8 @@ export async function loadSimulatorState(now: Date = new Date()): Promise<Simula
         today,
         todaySteps: parsed.todaySteps ?? 0,
         yesterdaySteps: parsed.yesterdaySteps ?? 0,
+        joggingSteps: parsed.joggingSteps ?? 0,
+        simulateJogging: Boolean(parsed.simulateJogging),
         workouts: parsed.workouts ?? [],
       };
     }
@@ -54,6 +60,8 @@ export async function loadSimulatorState(now: Date = new Date()): Promise<Simula
         today,
         todaySteps: 0,
         yesterdaySteps: parsed.todaySteps ?? 0,
+        joggingSteps: 0,
+        simulateJogging: Boolean(parsed.simulateJogging),
         workouts: (parsed.workouts ?? []).filter((workout) => workout.endDate.slice(0, 10) >= yesterdayKey(now)),
       };
     }
@@ -70,7 +78,12 @@ async function saveSimulatorState(state: SimulatorState): Promise<void> {
 
 export async function addSimulatedSteps(steps: number): Promise<SimulatorState> {
   const state = await loadSimulatorState();
-  const next = { ...state, todaySteps: state.todaySteps + Math.max(0, Math.floor(steps)) };
+  const added = Math.max(0, Math.floor(steps));
+  const next = {
+    ...state,
+    todaySteps: state.todaySteps + added,
+    joggingSteps: state.joggingSteps + (state.simulateJogging ? added : 0),
+  };
   await saveSimulatorState(next);
   return next;
 }
@@ -92,6 +105,7 @@ export async function addSimulatedWorkout(activityType: string, minutes: number,
   const next = {
     ...state,
     todaySteps: state.todaySteps + extraSteps,
+    joggingSteps: state.joggingSteps + (state.simulateJogging ? extraSteps : 0),
     workouts: [...state.workouts, workout],
   };
   await saveSimulatorState(next);
@@ -102,6 +116,13 @@ let liveWalkTimer: ReturnType<typeof setInterval> | null = null;
 
 export function isLiveWalkRunning(): boolean {
   return liveWalkTimer != null;
+}
+
+export async function setSimulatedJogging(enabled: boolean): Promise<SimulatorState> {
+  const state = await loadSimulatorState();
+  const next = { ...state, simulateJogging: enabled };
+  await saveSimulatorState(next);
+  return next;
 }
 
 export function startSimulatedLiveWalk(stepsPerSecond = 2): void {
@@ -146,6 +167,7 @@ export function createSimulatorClient(): HealthClient {
         yesterday: yesterdayKey(),
         todaySteps: state.todaySteps,
         yesterdaySteps: state.yesterdaySteps,
+        joggingSteps: state.joggingSteps,
         workouts: state.workouts,
       };
       return snapshot;

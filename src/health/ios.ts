@@ -10,6 +10,8 @@ type HealthKitModule = typeof import('@kingstinct/react-native-healthkit');
 const READ_TYPES = [
   'HKQuantityTypeIdentifierStepCount',
   'HKQuantityTypeIdentifierActiveEnergyBurned',
+  'HKQuantityTypeIdentifierWalkingSpeed',
+  'HKQuantityTypeIdentifierRunningSpeed',
   'HKWorkoutTypeIdentifier',
 ] as const;
 
@@ -127,6 +129,7 @@ export function createIosHealthClient(): HealthClient {
           yesterday: yesterdayKey(now),
           todaySteps: 0,
           yesterdaySteps: 0,
+          joggingSteps: 0,
           workouts: [],
         };
       }
@@ -140,6 +143,7 @@ export function createIosHealthClient(): HealthClient {
         yesterday: yesterdayKey(now),
         todaySteps,
         yesterdaySteps,
+        joggingSteps: 0,
         workouts,
       };
     },

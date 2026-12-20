@@ -1,4 +1,12 @@
-import type { AllyCounts, AllyId, EquipmentCounts, EquipmentId, ExerciseTag, LegacyAllyId } from './types';
+import type {
+  AllyCounts,
+  AllyId,
+  EquipmentCondition,
+  EquipmentCounts,
+  EquipmentId,
+  ExerciseTag,
+  LegacyAllyId,
+} from './types';
 
 export const SAVE_KEY = 'touchgrass.save.v1';
 export const SIMULATOR_KEY = 'touchgrass.simulator.v1';
@@ -62,10 +70,16 @@ export type EquipmentDefinition = {
   name: string;
   description: string;
   tags: ExerciseTag[];
+  condition: EquipmentCondition;
   bonus: number;
   baseCost: number;
   costGrowth: number;
 };
+
+/** PLACEHOLDER jogging threshold: 2.2 m/s is about 7.9 km/h or 4.9 mph. */
+export const JOGGING_SPEED_MPS = 2.2;
+/** PLACEHOLDER stride used only when pace/speed is unavailable and speed is estimated from cadence. */
+export const ESTIMATED_STRIDE_METERS = 1.05;
 
 /**
  * Starter animal roster. Chris has not named the full ally list.
@@ -115,15 +129,26 @@ export const LEGACY_ALLY_ID_MAP: Record<LegacyAllyId, AllyId> = {
 };
 
 /**
- * Starter equipment. Each item boosts only the listed exercise tags.
- * Change names, tags, bonuses, or costs here.
+ * Starter equipment. Boots of Speed is the first named item from Chris.
+ * Other items remain a starter set and are easy to change.
  */
 export const EQUIPMENT: EquipmentDefinition[] = [
+  {
+    id: 'bootsOfSpeed',
+    name: 'Boots of Speed',
+    description: 'They wake up when you jog or move faster, and boost only the ’Gress earned during that movement.',
+    tags: [],
+    condition: 'joggingOrFaster',
+    bonus: 0.25,
+    baseCost: 50,
+    costGrowth: 1.18,
+  },
   {
     id: 'trailPoles',
     name: 'Trail Poles',
     description: 'A steadier stride. Boosts step earnings only.',
     tags: ['steps'],
+    condition: 'always',
     bonus: 0.1,
     baseCost: 40,
     costGrowth: 1.16,
@@ -133,6 +158,7 @@ export const EQUIPMENT: EquipmentDefinition[] = [
     name: 'Cycling Gloves',
     description: 'Better grip on the bars. Boosts cycling workouts.',
     tags: ['cycling'],
+    condition: 'always',
     bonus: 0.2,
     baseCost: 60,
     costGrowth: 1.18,
@@ -142,6 +168,7 @@ export const EQUIPMENT: EquipmentDefinition[] = [
     name: 'Swim Cap',
     description: 'Cleaner laps. Boosts swimming workouts.',
     tags: ['swimming'],
+    condition: 'always',
     bonus: 0.2,
     baseCost: 60,
     costGrowth: 1.18,
@@ -151,6 +178,7 @@ export const EQUIPMENT: EquipmentDefinition[] = [
     name: 'Lifting Straps',
     description: 'A stronger hold. Boosts strength workouts.',
     tags: ['strength'],
+    condition: 'always',
     bonus: 0.2,
     baseCost: 70,
     costGrowth: 1.18,
@@ -160,6 +188,7 @@ export const EQUIPMENT: EquipmentDefinition[] = [
     name: 'Yoga Mat',
     description: 'A quieter floor. Boosts yoga, Pilates, and stretching.',
     tags: ['mindBody'],
+    condition: 'always',
     bonus: 0.15,
     baseCost: 50,
     costGrowth: 1.16,
@@ -174,6 +203,7 @@ export const EMPTY_ALLIES: AllyCounts = {
 };
 
 export const EMPTY_EQUIPMENT: EquipmentCounts = {
+  bootsOfSpeed: 0,
   trailPoles: 0,
   cyclingGloves: 0,
   swimCap: 0,

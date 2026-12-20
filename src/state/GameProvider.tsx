@@ -6,6 +6,12 @@ import { loadSave, persistSave } from '../game/storage';
 import type { AllyId, EquipmentId, GameSave, SyncEvent } from '../game/types';
 import { createHealthClient, createNativeHealthClient } from '../health';
 import { requestLiveStepPermissions, startLiveStepWatch } from '../health/liveSteps';
+import {
+  getMotionPermissionState,
+  requestMotionPermission,
+  startMotionWatch,
+  type MotionPermissionState,
+} from '../health/motion';
 import { subscribeSimulator } from '../health/simulator';
 import type { PermissionState } from '../health/types';
 
@@ -15,12 +21,15 @@ type GameContextValue = {
   todaySteps: number;
   gressPerStep: number;
   permission: PermissionState;
+  motionPermission: MotionPermissionState;
+  jogging: boolean;
   sourceLabel: string;
   lastEvents: SyncEvent[];
   lastError: string | null;
   simulatorAvailable: boolean;
   syncNow: () => Promise<void>;
   requestHealthAccess: () => Promise<void>;
+  requestMotionAccess: () => Promise<void>;
   openHealthSettings: () => Promise<void>;
   purchaseAlly: (id: AllyId) => Promise<void>;
   purchaseEquipment: (id: EquipmentId) => Promise<void>;
@@ -37,11 +46,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [save, setSave] = useState<GameSave>(createInitialSave());
   const [permission, setPermission] = useState<PermissionState>('unknown');
+  const [motionPermission, setMotionPermission] = useState<MotionPermissionState>('unknown');
+  const [jogging, setJogging] = useState(false);
+  const [motionEpoch, setMotionEpoch] = useState(0);
   const [lastEvents, setLastEvents] = useState<SyncEvent[]>([]);
   const [lastError, setLastError] = useState<string | null>(null);
   const saveRef = useRef(save);
   const syncing = useRef<Promise<void> | null>(null);
   const liveTodayRef = useRef(0);
+  const joggingTodayRef = useRef(0);
+  const joggingRef = useRef(false);
 
   saveRef.current = save;
 
@@ -77,7 +91,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         const snapshot = await client.readSnapshot();
         snapshot.todaySteps = Math.max(snapshot.todaySteps, liveTodayRef.current);
+        snapshot.joggingSteps = Math.max(snapshot.joggingSteps ?? 0, joggingTodayRef.current);
         liveTodayRef.current = snapshot.todaySteps;
+        joggingTodayRef.current = snapshot.joggingSteps;
         const result = applyHealthSync(saveRef.current, snapshot);
         setLastEvents(result.events);
         await commit(result.save);
@@ -108,6 +124,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setLastError(error instanceof Error ? error.message : 'Permission request failed.');
     }
   }, [commit, syncNow]);
+
+  const requestMotionAccess = useCallback(async () => {
+    const state = await requestMotionPermission();
+    setMotionPermission(state);
+    if (state === 'granted') {
+      setMotionEpoch((value) => value + 1);
+    }
+  }, []);
 
   const openHealthSettings = useCallback(async () => {
     await createNativeHealthClient().openSettings();
@@ -147,8 +171,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       saveRef.current = withSimulator;
       setSave(withSimulator);
       liveTodayRef.current = withSimulator.lastTodaySteps;
+      joggingTodayRef.current = withSimulator.todayJoggingCredit?.steps ?? 0;
       if (withSimulator.useSimulator !== loaded.useSimulator || withSimulator.trueGress !== loaded.trueGress) {
         await persistSave(withSimulator);
+      }
+      if (withSimulator.useSimulator || Platform.OS === 'web') {
+        setMotionPermission('unavailable');
       }
       setReady(true);
     })();
@@ -174,16 +202,33 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
 
     let stopLive: (() => void) | undefined;
+    let stopMotion: (() => void) | undefined;
     let active = AppState.currentState === 'active';
 
     const startLive = () => {
       if (usingSimulator || stopLive) {
         return;
       }
+      void startMotionWatch((reading) => {
+        joggingRef.current = reading.jogging;
+        setJogging(reading.jogging);
+      }).then(async (stop) => {
+        setMotionPermission(await getMotionPermissionState());
+        if (!active) {
+          stop();
+          return;
+        }
+        stopMotion = stop;
+      });
       void startLiveStepWatch(
         {
           onLiveTodaySteps: (todaySteps) => {
-            liveTodayRef.current = Math.max(liveTodayRef.current, todaySteps);
+            const previous = liveTodayRef.current;
+            const delta = Math.max(0, todaySteps - previous);
+            liveTodayRef.current = Math.max(previous, todaySteps);
+            if (joggingRef.current && delta > 0) {
+              joggingTodayRef.current += delta;
+            }
             void syncNow();
           },
           onHealthStoreChanged: () => {
@@ -203,6 +248,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const stopLiveWatch = () => {
       stopLive?.();
       stopLive = undefined;
+      stopMotion?.();
+      stopMotion = undefined;
+      joggingRef.current = false;
+      setJogging(false);
     };
 
     if (active) {
@@ -232,7 +281,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       unsubscribe();
       stopLiveWatch();
     };
-  }, [ready, syncNow, usingSimulator]);
+  }, [motionEpoch, ready, syncNow, usingSimulator]);
 
   const value = useMemo<GameContextValue>(
     () => ({
@@ -241,12 +290,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
       todaySteps: save.lastTodaySteps,
       gressPerStep: stepPayoutRate(save),
       permission,
+      motionPermission,
+      jogging,
       sourceLabel: client.platformLabel,
       lastEvents,
       lastError,
       simulatorAvailable: simulatorAvailable(),
       syncNow,
       requestHealthAccess,
+      requestMotionAccess,
       openHealthSettings,
       purchaseAlly,
       purchaseEquipment,
@@ -256,11 +308,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       client.platformLabel,
       lastError,
       lastEvents,
+      jogging,
+      motionPermission,
       permission,
       purchaseAlly,
       purchaseEquipment,
       ready,
       requestHealthAccess,
+      requestMotionAccess,
       openHealthSettings,
       save,
       setUseSimulator,

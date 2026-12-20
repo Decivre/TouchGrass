@@ -219,10 +219,36 @@ Upgrade buttons show the next level’s real ’Gress/step increase, including a
 
 ## Equipment
 
-Chris has not named equipment yet, so this starter set is easy to change in `src/game/constants.ts`. Each item boosts only its listed exercise tags. Bonuses from matching items add together, then multiply with the ally multiplier.
+Equipment multiplies ’Gress earned under certain circumstances. The set lives in `src/game/constants.ts` so later items are easy to add.
+
+**Boots of Speed** are the first named item. They multiply ’Gress gained while the player is moving at jogging speed or faster.
+
+### Placeholder Boots values
+
+Chris has not specified the threshold or multiplier. These are labeled placeholders:
+
+| Field | Placeholder |
+| --- | --- |
+| Jogging threshold | **2.2 m/s** (about 7.9 km/h or 4.9 mph) |
+| Boots bonus | **+25%** per copy, applied only to ’Gress earned during jogging-or-faster movement |
+
+### How speed is estimated
+
+1. If the platform provides pace or speed, that value is used. On iPhone this is a recent Apple Health walking or running speed sample. On Android this is a recent Health Connect `Speed` sample when that read permission is granted.
+2. Otherwise the accelerometer estimates cadence from step-like peaks, then `speed = cadence × 1.05 m` using a placeholder stride.
+3. Movement at or above 2.2 m/s counts as jogging or faster.
+
+Expo’s pedometer API does not expose live pace, so platform speed comes from the health store when a fresh sample exists, and the accelerometer covers the live gap.
+
+The Boots bonus applies only to steps credited while the app is open and motion currently indicates jogging or faster. Steps synced later from when the app was closed do not get the Boots bonus, because accelerometer history is not available. Workouts are not boosted just because the player is jogging at sync time.
+
+If motion permission is denied, Boots of Speed stay inactive and the Equipment screen offers a way to request access again. Other equipment still works.
+
+On web and in the simulator, **Profile → Simulate jogging speed** marks later simulated steps as jogging so the bonus can be tested.
 
 | Equipment | Boosts | Bonus per copy | Base cost | Cost growth |
 | --- | --- | --- | --- | --- |
+| Boots of Speed | jogging or faster | +25% | 50 | 1.18 |
 | Trail Poles | steps | +10% | 40 | 1.16 |
 | Cycling Gloves | cycling | +20% | 60 | 1.18 |
 | Swim Cap | swimming | +20% | 60 | 1.18 |
@@ -247,6 +273,7 @@ Progress, ally counts, equipment counts, watermarks, credited workout ids, and T
 - Create a Play Console listing, complete the Health Connect declaration, and test on a physical Android phone with Health Connect data.
 - Replace `com.touchgrass.app` if you want a different bundle id / application id.
 - Add a privacy policy URL before store review. Health Connect’s permission sheet expects one.
-- Rename or retune the starter equipment once the intended items and exercise boosts are decided.
+- Confirm the placeholder jogging threshold, stride estimate, and Boots of Speed multiplier.
+- Rename or retune the remaining starter equipment as more examples arrive.
 - Name the full ally roster and replace the placeholder upgrade levels, costs, thresholds, and combination rule.
 - Keep snake player-facing copy and art free of any claim that the snake has a leg.

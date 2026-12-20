@@ -13,7 +13,7 @@
       "infoPlist": {
         "NSHealthShareUsageDescription": "TouchGrass reads your steps and workouts so exercise can earn ’Gress. Health data stays on this iPhone.",
         "NSHealthUpdateUsageDescription": "TouchGrass does not write to Apple Health. This permission string is required because the HealthKit framework is included.",
-        "NSMotionUsageDescription": "TouchGrass uses motion data to update today’s steps live while the app is open."
+        "NSMotionUsageDescription": "TouchGrass uses motion data to update today’s steps live and to tell when you are jogging for Boots of Speed."
       }
     },
     "android": {
@@ -29,6 +29,7 @@
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_EXERCISE",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.READ_SPEED",
         "android.permission.ACTIVITY_RECOGNITION"
       ]
     },

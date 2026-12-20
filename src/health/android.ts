@@ -13,6 +13,8 @@ const PERMISSIONS = [
   { accessType: 'read' as const, recordType: 'ActiveCaloriesBurned' as const },
 ];
 
+const SPEED_PERMISSION = { accessType: 'read' as const, recordType: 'Speed' as const };
+
 let cached: HealthConnectModule | null | undefined;
 
 function hc(): HealthConnectModule | null {
@@ -138,7 +140,7 @@ export function createAndroidHealthClient(): HealthClient {
         return current;
       }
       await ensureInitialized(mod);
-      const granted = await mod.requestPermission(PERMISSIONS);
+      const granted = await mod.requestPermission([...PERMISSIONS, SPEED_PERMISSION]);
       const needed = PERMISSIONS.every((permission) => hasPermission(granted, permission.recordType));
       return needed ? 'granted' : 'denied';
     },
@@ -153,6 +155,7 @@ export function createAndroidHealthClient(): HealthClient {
           yesterday: yesterdayKey(now),
           todaySteps: 0,
           yesterdaySteps: 0,
+          joggingSteps: 0,
           workouts: [],
         };
       }
@@ -166,6 +169,7 @@ export function createAndroidHealthClient(): HealthClient {
         yesterday: yesterdayKey(now),
         todaySteps,
         yesterdaySteps,
+        joggingSteps: 0,
         workouts,
       };
     },

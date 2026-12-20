@@ -9,9 +9,11 @@ import {
   allyUpgradeGain,
   applyHealthSync,
   buyAlly,
+  bootsMultiplier,
   buyEquipment,
   createInitialSave,
   equipmentMultiplier,
+  isJoggingSpeed,
   estimateWorkoutKcal,
   migrateTrueGress,
   normalizeSave,
@@ -34,6 +36,7 @@ function snapshot(partial: Partial<HealthSnapshot> = {}): HealthSnapshot {
     yesterday,
     todaySteps: 0,
     yesterdaySteps: 0,
+    joggingSteps: 0,
     workouts: [],
     ...partial,
   };
@@ -147,6 +150,27 @@ describe('TouchGrass engine', () => {
     const afterRide = applyHealthSync(afterSteps.save, snapshot({ todaySteps: 100, workouts: [ride, yoga] }), now);
     assert.equal(afterRide.gressEarned, 2.4 + 2);
     assert.equal(afterRide.save.trueGress, 104);
+  });
+
+  it('applies Boots of Speed only to steps credited while jogging or faster', () => {
+    assert.equal(isJoggingSpeed(2.19), false);
+    assert.equal(isJoggingSpeed(2.2), true);
+
+    let save = createInitialSave(now);
+    save = { ...save, gress: 50 };
+    save = buyEquipment(save, 'bootsOfSpeed');
+    assert.equal(bootsMultiplier(save.equipment), 1.25);
+    assert.equal(stepPayoutRate(save), 1);
+
+    const walking = applyHealthSync(save, snapshot({ todaySteps: 100, joggingSteps: 0 }), now);
+    assert.equal(walking.gressEarned, 100);
+
+    const jogging = applyHealthSync(walking.save, snapshot({ todaySteps: 180, joggingSteps: 80 }), now);
+    assert.equal(jogging.gressEarned, 80 * 1.25);
+    assert.equal(jogging.save.trueGress, 180);
+
+    const again = applyHealthSync(jogging.save, snapshot({ todaySteps: 180, joggingSteps: 80 }), now);
+    assert.equal(again.gressEarned, 0);
   });
 
   it('stacks ally and equipment multipliers', () => {

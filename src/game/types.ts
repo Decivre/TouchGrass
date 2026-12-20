@@ -2,7 +2,9 @@ export type AllyId = 'snake' | 'duck' | 'fox' | 'beetle';
 
 export type LegacyAllyId = 'walkingStick' | 'trailShoes' | 'parkPass' | 'sunriseClub';
 
-export type EquipmentId = 'trailPoles' | 'cyclingGloves' | 'swimCap' | 'liftingStraps' | 'yogaMat';
+export type EquipmentId = 'bootsOfSpeed' | 'trailPoles' | 'cyclingGloves' | 'swimCap' | 'liftingStraps' | 'yogaMat';
+
+export type EquipmentCondition = 'always' | 'joggingOrFaster';
 
 export type AllyCounts = Record<AllyId, number>;
 
@@ -36,6 +38,7 @@ export type GameSave = {
   allies: AllyCounts;
   equipment: EquipmentCounts;
   todayCredit: DayCredit;
+  todayJoggingCredit: DayCredit;
   yesterdayCredit: DayCredit;
   creditedWorkoutIds: string[];
   lastSyncAt: string | null;
@@ -50,6 +53,8 @@ export type HealthSnapshot = {
   yesterday: string;
   todaySteps: number;
   yesterdaySteps: number;
+  /** Today's steps credited while motion indicated jogging speed or faster. */
+  joggingSteps: number;
   workouts: HealthWorkout[];
 };
 
