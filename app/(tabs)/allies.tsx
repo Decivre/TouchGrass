@@ -12,6 +12,7 @@ import {
   formatRate,
 } from '@/src/game/engine';
 import { useGame } from '@/src/state/GameProvider';
+import { AllyPortrait } from '@/src/ui/AllyPortrait';
 import { usePalette } from '@/src/ui/theme';
 
 export default function AlliesScreen() {
@@ -25,8 +26,8 @@ export default function AlliesScreen() {
       <Text style={[styles.rate, { color: palette.muted }]}>Ally rate {formatRate(rate)}</Text>
       <Text style={[styles.help, { color: palette.muted }]}>
         Each ally adds legs × highest upgrade level × threshold multipliers ’Gress per step. Workouts that equal 100
-        steps are treated as 100 steps. Legs, levels, costs, and thresholds are temporary stand-ins until those values
-        are specified.
+        steps are treated as 100 steps. This is a starter animal roster. Upgrade levels, costs, and thresholds are still
+        temporary stand-ins.
       </Text>
 
       {ALLIES.map((ally) => {
@@ -39,13 +40,18 @@ export default function AlliesScreen() {
         return (
           <View key={ally.id} style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
             <View style={styles.header}>
-              <Text style={[styles.name, { color: palette.text }]}>{ally.name}</Text>
+              <View style={styles.titleRow}>
+                <AllyPortrait id={ally.id} />
+                <Text style={[styles.name, { color: palette.text }]}>{ally.name}</Text>
+              </View>
               <Text style={[styles.owned, { color: palette.muted }]}>
                 Level {level}/{maxLevel}
               </Text>
             </View>
             <Text style={[styles.body, { color: palette.muted }]}>{ally.description}</Text>
-            <Text style={[styles.body, { color: palette.muted }]}>Placeholder legs: {ally.legs}</Text>
+            <Text style={[styles.body, { color: palette.muted }]}>
+              {ally.id === 'snake' ? `Spring value: ${ally.legs}` : `Legs: ${ally.legs}`}
+            </Text>
             <Text style={[styles.effect, { color: palette.tint }]}>
               {level === 0
                 ? 'Adds nothing until the first upgrade'
@@ -73,6 +79,7 @@ const styles = StyleSheet.create({
   help: { fontSize: 14, lineHeight: 20, marginBottom: 4 },
   card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
   name: { fontSize: 18, fontWeight: '800' },
   owned: { fontSize: 13, fontWeight: '600' },
   body: { fontSize: 14, lineHeight: 20 },

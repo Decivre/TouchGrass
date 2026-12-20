@@ -1,4 +1,6 @@
-export type AllyId = 'walkingStick' | 'trailShoes' | 'parkPass' | 'sunriseClub';
+export type AllyId = 'snake' | 'duck' | 'fox' | 'beetle';
+
+export type LegacyAllyId = 'walkingStick' | 'trailShoes' | 'parkPass' | 'sunriseClub';
 
 export type EquipmentId = 'trailPoles' | 'cyclingGloves' | 'swimCap' | 'liftingStraps' | 'yogaMat';
 

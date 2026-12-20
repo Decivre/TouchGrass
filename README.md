@@ -176,32 +176,44 @@ ally ’Gress per step = legs × highest purchased upgrade level × level-thresh
 
 If an ally has not been purchased, its highest level is 0 and it adds nothing. Allies also apply to Apple Health / Health Connect exercises: a workout worth 100 step-equivalents is treated as 100 steps.
 
-The original upgrade names are kept as the starter allies. Legs, upgrade levels, costs, and threshold multipliers live in `src/game/constants.ts` so they can be filled in without rewriting the formula.
+Allies are animals. Chris has not named the full list, so the current roster is a **starter set** in `src/game/constants.ts`. Mechanical values are editable data.
+
+The snake is shown as a snake bouncing like a spring. Player-facing text does not describe the snake as having a leg. Mechanically the snake still uses a value of 1 in the ally formula. The Allies screen labels that as **Spring value: 1**.
+
+### Starter roster
+
+| Ally | Mechanical value | Player-facing label | Notes |
+| --- | --- | --- | --- |
+| Snake | 1 | Spring value: 1 | Shown as a bouncing snake, not as a one-legged animal |
+| Duck | 2 | Legs: 2 | Starter two-legged animal |
+| Fox | 4 | Legs: 4 | Starter four-legged animal |
+| Beetle | 6 | Legs: 6 | Starter bug; other bugs may have more than 6 legs |
+
+Older saves that used Walking Stick, Trail Shoes, Park Pass, and Sunrise Club map onto Snake, Duck, Fox, and Beetle, keeping the purchased level.
 
 ### Placeholder values currently on screen
 
-These are labeled placeholders, not Chris’s final numbers:
+Upgrade levels, costs, thresholds, and ally combination are still placeholders:
 
 | Field | Placeholder |
 | --- | --- |
-| Legs, every ally | 2 |
 | Upgrade levels | 1 through 5 |
 | Level costs | 25, 40, 60, 90, 130 |
 | Threshold | level 5 grants ×1.25 |
 | Combining allies | base 1 ’Gress/step + sum of ally contributions |
 
-With those placeholders, Walking Stick at level 1 adds 2 ’Gress per step, so the ally rate becomes 3. At level 5 it adds `2 × 5 × 1.25 = 12.5`.
+With those placeholders, Snake at level 1 adds 1 ’Gress per step, so the ally rate becomes 2. Beetle at level 1 adds 6. Snake at level 5 adds `1 × 5 × 1.25 = 6.25`.
 
 ### Open questions for Chris
 
-1. How many legs does each ally have?
+1. What is the full ally roster beyond this starter set?
 2. What upgrade levels exist for each ally, and what does each level cost?
 3. What are the level thresholds, and what multiplier does each threshold grant?
 4. If several thresholds are reached, are their multipliers multiplied together, added, or is only the highest used?
 5. How do several allies combine: add their ’Gress-per-step values, multiply them, or some other rule?
 6. Does the base 1 ’Gress per step remain after allies are purchased, or do allies replace that base rate?
 7. Is there a maximum ally level?
-8. Are the current ally names (Walking Stick, Trail Shoes, Park Pass, Sunrise Club) the real ally roster?
+8. Should any starter animals be renamed once the full list is chosen?
 
 ## Equipment
 
@@ -225,7 +237,7 @@ Allies and equipment apply to earnings credited **after** the purchase. Earlier 
 - If Health Connect is missing or outdated, the app says so and links out to install or update it.
 - In development (`__DEV__`) and on web, **Profile → Development simulator** can add steps, a walk, a ride, or a live walk. A recorded walk adds steps and does not pay a second workout bonus.
 
-Progress, ally counts, equipment counts, watermarks, credited workout ids, and True ’Gress are stored on device with AsyncStorage. Older saves that stored the general upgrades under `upgrades` are loaded as allies.
+Progress, ally counts, equipment counts, watermarks, credited workout ids, and True ’Gress are stored on device with AsyncStorage. Older saves that stored the general upgrades under `upgrades`, or the previous ally ids, are mapped onto the animal roster.
 
 ## What Chris still needs to do
 
@@ -234,4 +246,5 @@ Progress, ally counts, equipment counts, watermarks, credited workout ids, and T
 - Replace `com.touchgrass.app` if you want a different bundle id / application id.
 - Add a privacy policy URL before store review. Health Connect’s permission sheet expects one.
 - Rename or retune the starter equipment once the intended items and exercise boosts are decided.
-- Answer the ally open questions above and replace the placeholder legs, levels, costs, thresholds, and combination rule.
+- Name the full ally roster and replace the placeholder upgrade levels, costs, thresholds, and combination rule.
+- Keep snake player-facing copy and art free of any claim that the snake has a leg.

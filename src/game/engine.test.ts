@@ -99,21 +99,24 @@ describe('TouchGrass engine', () => {
   });
 
   it('uses legs times highest level times threshold multipliers for each ally', () => {
-    assert.equal(allyGressPerStep('walkingStick', 0), 0);
-    assert.equal(allyGressPerStep('walkingStick', 1), 2);
-    assert.equal(allyGressPerStep('walkingStick', 5), 2 * 5 * 1.25);
+    assert.equal(allyGressPerStep('snake', 0), 0);
+    assert.equal(allyGressPerStep('snake', 1), 1);
+    assert.equal(allyGressPerStep('duck', 1), 2);
+    assert.equal(allyGressPerStep('fox', 1), 4);
+    assert.equal(allyGressPerStep('beetle', 1), 6);
+    assert.equal(allyGressPerStep('snake', 5), 1 * 5 * 1.25);
 
     let save = applyHealthSync(createInitialSave(now), snapshot({ todaySteps: 100 }), now).save;
     save = { ...save, gress: 25 };
-    save = buyAlly(save, 'walkingStick');
-    assert.equal(save.allies.walkingStick, 1);
+    save = buyAlly(save, 'snake');
+    assert.equal(save.allies.snake, 1);
     assert.equal(save.gress, 0);
-    assert.equal(allyMultiplier(save.allies), 3);
-    assert.equal(allyCost('walkingStick', 1), 40);
+    assert.equal(allyMultiplier(save.allies), 2);
+    assert.equal(allyCost('snake', 1), 40);
 
     const after = applyHealthSync(save, snapshot({ todaySteps: 200 }), now);
-    assert.equal(after.gressEarned, 300);
-    assert.equal(after.save.gress, 300);
+    assert.equal(after.gressEarned, 200);
+    assert.equal(after.save.gress, 200);
     assert.equal(after.save.trueGress, 200);
   });
 
@@ -143,19 +146,19 @@ describe('TouchGrass engine', () => {
   it('stacks ally and equipment multipliers', () => {
     let save = createInitialSave(now);
     save = { ...save, gress: 100 };
-    save = buyAlly(save, 'walkingStick');
+    save = buyAlly(save, 'snake');
     save = buyEquipment(save, 'cyclingGloves');
     const ride = workout({ id: 'ride-2', kind: 'other', activityType: 'cycling', energyKcal: 0.08 });
-    assert.equal(workoutPayoutRate(save, ride), 3 * 1.2);
+    assert.equal(workoutPayoutRate(save, ride), 2 * 1.2);
     const result = applyHealthSync(save, snapshot({ workouts: [ride] }), now);
-    assert.equal(result.gressEarned, 7.2);
+    assert.equal(result.gressEarned, 4.8);
     assert.equal(result.save.trueGress, 2);
   });
 
   it('refuses an ally the player cannot afford', () => {
     const save = createInitialSave(now);
-    const next = buyAlly(save, 'sunriseClub');
-    assert.equal(next.allies.sunriseClub, 0);
+    const next = buyAlly(save, 'beetle');
+    assert.equal(next.allies.beetle, 0);
     assert.equal(next.gress, 0);
   });
 
@@ -205,37 +208,40 @@ describe('TouchGrass engine', () => {
   it('scales workout rewards with the current ally multiplier', () => {
     let save = createInitialSave(now);
     save = { ...save, gress: 25 };
-    save = buyAlly(save, 'walkingStick');
+    save = buyAlly(save, 'snake');
     const swim = workout({ id: 'swim-1', kind: 'other', activityType: 'swimming', energyKcal: 0.08, durationMinutes: 25 });
     assert.equal(workoutTrueGress(swim), 2);
     const result = applyHealthSync(save, snapshot({ workouts: [swim] }), now);
-    assert.equal(result.gressEarned, 6);
+    assert.equal(result.gressEarned, 4);
     assert.equal(result.save.trueGress, 2);
   });
 
   it('does not reduce True Gress when allies are purchased', () => {
     let save = applyHealthSync(createInitialSave(now), snapshot({ todaySteps: 100 }), now).save;
-    save = buyAlly(save, 'walkingStick');
+    save = buyAlly(save, 'snake');
     assert.equal(save.trueGress, 100);
     assert.equal(save.gress, 75);
   });
 
-  it('migrates True Gress and old upgrade counts into allies', () => {
+  it('migrates True Gress and old ally ids onto the animal roster', () => {
     assert.equal(migrateTrueGress({ lifetimeGress: 500, allies: createInitialSave(now).allies }), 500);
     assert.equal(
       migrateTrueGress({
-        lifetimeGress: 300,
-        upgrades: { ...createInitialSave(now).allies, walkingStick: 1 },
+        lifetimeGress: 200,
+        upgrades: { walkingStick: 1 },
       }),
       100,
     );
     const migrated = normalizeSave({
       lifetimeGress: 800,
       gress: 200,
-      upgrades: { walkingStick: 2, trailShoes: 0, parkPass: 0, sunriseClub: 0 },
+      upgrades: { walkingStick: 2, trailShoes: 1, parkPass: 0, sunriseClub: 0 },
     });
-    assert.equal(migrated.allies.walkingStick, 2);
+    assert.equal(migrated.allies.snake, 2);
+    assert.equal(migrated.allies.duck, 1);
+    assert.equal(migrated.allies.fox, 0);
     assert.equal(migrated.equipment.trailPoles, 0);
+    // snake level 2 adds 2, duck level 1 adds 2, placeholder rate = 1 + 2 + 2 = 5
     assert.equal(migrated.trueGress, 160);
   });
 

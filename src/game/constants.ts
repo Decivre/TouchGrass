@@ -1,4 +1,4 @@
-import type { AllyCounts, AllyId, EquipmentCounts, EquipmentId, ExerciseTag } from './types';
+import type { AllyCounts, AllyId, EquipmentCounts, EquipmentId, ExerciseTag, LegacyAllyId } from './types';
 
 export const SAVE_KEY = 'touchgrass.save.v1';
 export const SIMULATOR_KEY = 'touchgrass.simulator.v1';
@@ -34,7 +34,10 @@ export type AllyDefinition = {
   id: AllyId;
   name: string;
   description: string;
-  /** PLACEHOLDER leg count until Chris specifies each ally. */
+  /**
+   * Mechanical value used in the ally formula.
+   * For animals with legs this is the leg count. A snake uses 1 without being shown as having a leg.
+   */
   legs: number;
   upgradeLevels: AllyUpgradeLevel[];
   levelThresholds: AllyLevelThreshold[];
@@ -65,43 +68,51 @@ export type EquipmentDefinition = {
 };
 
 /**
- * Starter allies. Names are carried over from the first upgrade set.
- * legs, upgradeLevels, and levelThresholds are placeholders and easy to replace.
+ * Starter animal roster. Chris has not named the full ally list.
+ * Leg counts are editable here. Upgrade levels, costs, and thresholds remain placeholders.
  */
 export const ALLIES: AllyDefinition[] = [
   {
-    id: 'walkingStick',
-    name: 'Walking Stick',
-    description: 'A steady companion. Allies raise steps and every recorded exercise.',
+    id: 'snake',
+    name: 'Snake',
+    description: 'A snake that bounces along like a spring.',
+    legs: 1,
+    upgradeLevels: PLACEHOLDER_ALLY_UPGRADE_LEVELS,
+    levelThresholds: PLACEHOLDER_ALLY_LEVEL_THRESHOLDS,
+  },
+  {
+    id: 'duck',
+    name: 'Duck',
+    description: 'A two-legged companion for paths, ponds, and park loops.',
     legs: 2,
     upgradeLevels: PLACEHOLDER_ALLY_UPGRADE_LEVELS,
     levelThresholds: PLACEHOLDER_ALLY_LEVEL_THRESHOLDS,
   },
   {
-    id: 'trailShoes',
-    name: 'Trail Shoes',
-    description: 'Better grip for walks, rides, and everything in between.',
-    legs: 2,
+    id: 'fox',
+    name: 'Fox',
+    description: 'A four-legged scout that covers ground quickly.',
+    legs: 4,
     upgradeLevels: PLACEHOLDER_ALLY_UPGRADE_LEVELS,
     levelThresholds: PLACEHOLDER_ALLY_LEVEL_THRESHOLDS,
   },
   {
-    id: 'parkPass',
-    name: 'Park Pass',
-    description: 'You start seeking out the long way around.',
-    legs: 2,
-    upgradeLevels: PLACEHOLDER_ALLY_UPGRADE_LEVELS,
-    levelThresholds: PLACEHOLDER_ALLY_LEVEL_THRESHOLDS,
-  },
-  {
-    id: 'sunriseClub',
-    name: 'Sunrise Club',
-    description: 'Early miles. The meadow pays out generously.',
-    legs: 2,
+    id: 'beetle',
+    name: 'Beetle',
+    description: 'A six-legged ally. Other bugs may have even more legs.',
+    legs: 6,
     upgradeLevels: PLACEHOLDER_ALLY_UPGRADE_LEVELS,
     levelThresholds: PLACEHOLDER_ALLY_LEVEL_THRESHOLDS,
   },
 ];
+
+/** Old starter ids map onto the animal roster so existing saves keep their levels. */
+export const LEGACY_ALLY_ID_MAP: Record<LegacyAllyId, AllyId> = {
+  walkingStick: 'snake',
+  trailShoes: 'duck',
+  parkPass: 'fox',
+  sunriseClub: 'beetle',
+};
 
 /**
  * Starter equipment. Each item boosts only the listed exercise tags.
@@ -156,10 +167,10 @@ export const EQUIPMENT: EquipmentDefinition[] = [
 ];
 
 export const EMPTY_ALLIES: AllyCounts = {
-  walkingStick: 0,
-  trailShoes: 0,
-  parkPass: 0,
-  sunriseClub: 0,
+  snake: 0,
+  duck: 0,
+  fox: 0,
+  beetle: 0,
 };
 
 export const EMPTY_EQUIPMENT: EquipmentCounts = {

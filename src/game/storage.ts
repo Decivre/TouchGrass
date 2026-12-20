@@ -12,11 +12,16 @@ export async function loadSave(): Promise<GameSave> {
     }
     const parsed = JSON.parse(raw);
     const save = normalizeSave(parsed);
-    const record = parsed as { trueGress?: unknown; allies?: unknown; equipment?: unknown };
+    const record = parsed as { trueGress?: unknown; allies?: Record<string, unknown>; equipment?: unknown };
+    const alliesNeedMigration =
+      !record.allies ||
+      typeof record.allies !== 'object' ||
+      !('snake' in record.allies) ||
+      'walkingStick' in record.allies;
     if (
       parsed &&
       typeof parsed === 'object' &&
-      (typeof record.trueGress !== 'number' || !record.allies || !record.equipment)
+      (typeof record.trueGress !== 'number' || alliesNeedMigration || !record.equipment)
     ) {
       await persistSave(save);
     }

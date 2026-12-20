@@ -5,6 +5,7 @@ import {
   EMPTY_ALLIES,
   EMPTY_EQUIPMENT,
   EQUIPMENT,
+  LEGACY_ALLY_ID_MAP,
   FALLBACK_BODY_MASS_KG,
   KCAL_PER_STEP,
   MIN_WORKOUT_MINUTES,
@@ -355,21 +356,37 @@ function rollCreditsToCurrentDay(save: GameSave, snapshot: HealthSnapshot, now: 
   };
 }
 
-function clampAllyLevels(allies: AllyCounts): AllyCounts {
+export function migrateAllyCounts(raw: unknown): AllyCounts {
+  const source = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const next = { ...EMPTY_ALLIES };
+  for (const ally of ALLIES) {
+    const current = Number(source[ally.id]);
+    if (Number.isFinite(current) && current > 0) {
+      next[ally.id] = current;
+    }
+  }
+  for (const [legacyId, allyId] of Object.entries(LEGACY_ALLY_ID_MAP) as [keyof typeof LEGACY_ALLY_ID_MAP, AllyId][]) {
+    const legacyLevel = Number(source[legacyId]);
+    if (next[allyId] === 0 && Number.isFinite(legacyLevel) && legacyLevel > 0) {
+      next[allyId] = legacyLevel;
+    }
+  }
   return {
-    walkingStick: allyHighestLevel(allies, 'walkingStick'),
-    trailShoes: allyHighestLevel(allies, 'trailShoes'),
-    parkPass: allyHighestLevel(allies, 'parkPass'),
-    sunriseClub: allyHighestLevel(allies, 'sunriseClub'),
+    snake: allyHighestLevel(next, 'snake'),
+    duck: allyHighestLevel(next, 'duck'),
+    fox: allyHighestLevel(next, 'fox'),
+    beetle: allyHighestLevel(next, 'beetle'),
   };
 }
 
-export function migrateTrueGress(value: Partial<GameSave> & { upgrades?: AllyCounts }): number {
+export function migrateTrueGress(
+  value: Partial<GameSave> & { upgrades?: Record<string, number>; allies?: Record<string, number> },
+): number {
   if (typeof value.trueGress === 'number' && Number.isFinite(value.trueGress)) {
     return roundGress(Math.max(0, value.trueGress));
   }
   const lifetime = Number(value.lifetimeGress) || 0;
-  const allies = { ...EMPTY_ALLIES, ...(value.allies ?? value.upgrades ?? {}) };
+  const allies = migrateAllyCounts(value.allies ?? value.upgrades ?? {});
   const multiplier = allyMultiplier(allies);
   if (multiplier <= BASE_GRESS_PER_STEP) {
     return roundGress(lifetime);
@@ -382,7 +399,7 @@ export function normalizeSave(raw: unknown, now: Date = new Date()): GameSave {
   if (!raw || typeof raw !== 'object') {
     return fallback;
   }
-  const value = raw as Partial<GameSave> & { upgrades?: AllyCounts };
+  const value = raw as Partial<GameSave> & { upgrades?: Record<string, number>; allies?: Record<string, number> };
   return {
     ...fallback,
     ...value,
@@ -390,7 +407,7 @@ export function normalizeSave(raw: unknown, now: Date = new Date()): GameSave {
     gress: Number(value.gress) || 0,
     lifetimeGress: Number(value.lifetimeGress) || 0,
     trueGress: migrateTrueGress(value),
-    allies: clampAllyLevels({ ...EMPTY_ALLIES, ...(value.allies ?? value.upgrades ?? {}) }),
+    allies: migrateAllyCounts(value.allies ?? value.upgrades ?? {}),
     equipment: { ...EMPTY_EQUIPMENT, ...(value.equipment ?? {}) },
     todayCredit: value.todayCredit ?? fallback.todayCredit,
     yesterdayCredit: value.yesterdayCredit ?? fallback.yesterdayCredit,
